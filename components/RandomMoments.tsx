@@ -14,6 +14,8 @@ export default function RandomMoments() {
   const [currentVideo, setCurrentVideo] = useState(0);
   const [isChanging, setIsChanging] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isVideoLoading, setIsVideoLoading] = useState(true);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const backgroundRef = useRef<HTMLVideoElement>(null);
@@ -29,6 +31,7 @@ export default function RandomMoments() {
     firstTimer.current = setTimeout(() => {
       setCurrentVideo((previous) => (previous + 1) % videos.length);
       setHasError(false);
+      setIsVideoLoading(true);
 
       secondTimer.current = setTimeout(() => {
         setIsChanging(false);
@@ -42,13 +45,19 @@ export default function RandomMoments() {
 
     if (!video || !background) return;
 
+    if (isPaused) {
+      video.pause();
+      background.pause();
+      return;
+    }
+
     const playVideos = async () => {
       try {
         await Promise.all([
           video.play(),
           background.play(),
         ]);
-      } catch (error) {
+      } catch {
         console.warn(
           "Video menunggu browser mengizinkan autoplay."
         );
@@ -61,7 +70,7 @@ export default function RandomMoments() {
       video.pause();
       background.pause();
     };
-  }, [currentVideo]);
+  }, [currentVideo, isPaused]);
 
   useEffect(() => {
     return () => {
@@ -73,6 +82,7 @@ export default function RandomMoments() {
   function handleVideoError() {
     setHasError(true);
     setIsChanging(false);
+    setIsVideoLoading(false);
     console.error(
       "Video gagal dimuat:",
       videos[currentVideo]
@@ -101,11 +111,12 @@ export default function RandomMoments() {
           isChanging ? "is-changing" : ""
         }`}
       >
-        {/* Blurred background */}
         <video
           ref={backgroundRef}
           className="random-video-background"
           src={videos[currentVideo]}
+          width={1280}
+          height={720}
           muted
           autoPlay
           loop
@@ -115,33 +126,51 @@ export default function RandomMoments() {
           onError={handleVideoError}
         />
 
-        {/* Main video */}
         <video
           ref={videoRef}
           key={videos[currentVideo]}
           className="random-video-main"
           src={videos[currentVideo]}
+          width={1280}
+          height={720}
           muted
           autoPlay
           playsInline
           preload="auto"
           onEnded={nextVideo}
+          onLoadedData={() => setIsVideoLoading(false)}
           onError={handleVideoError}
         />
 
         <div className="random-video-overlay" />
 
-        {hasError ? (
+        {isVideoLoading && !hasError ? (
+          <div className="random-video-error" role="status">
+            <span>♡</span>
+            <p>Loading memories...</p>
+          </div>
+        ) : hasError ? (
           <div className="random-video-error">
             <span>♡</span>
             <p>Something went wrong.</p>
             <small>Please check your video files.</small>
           </div>
         ) : (
-          <div className="random-video-counter">
-            {String(currentVideo + 1).padStart(2, "0")} /{" "}
-            {String(videos.length).padStart(2, "0")}
-          </div>
+          <>
+            <button
+              type="button"
+              className="random-video-toggle"
+              onClick={() => setIsPaused((previous) => !previous)}
+              aria-pressed={isPaused}
+              aria-label={isPaused ? "Play memories" : "Pause memories"}
+            >
+              {isPaused ? "Play" : "Pause"}
+            </button>
+            <div className="random-video-counter">
+              {String(currentVideo + 1).padStart(2, "0")} /{" "}
+              {String(videos.length).padStart(2, "0")}
+            </div>
+          </>
         )}
       </div>
 

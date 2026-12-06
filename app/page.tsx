@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -72,17 +73,17 @@ export default function Home() {
   const [openedReasons, setOpenedReasons] = useState<number[]>([]);
   const [letterOpen, setLetterOpen] = useState(false);
   const [secretOpen, setSecretOpen] = useState(false);
+  const [loadedMemoryImages, setLoadedMemoryImages] = useState<string[]>([]);
+  const [failedMemoryImages, setFailedMemoryImages] = useState<string[]>([]);
 
-  // SECRET INTRO: WAIT
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setShowSecretIntro(false);
-    }, 4500);
+    }, shouldReduceMotion ? 300 : 4500);
 
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [shouldReduceMotion]);
 
-  // EXISTING GSAP ANIMATIONS
   useEffect(() => {
     if (showSecretIntro) return;
 
@@ -137,7 +138,6 @@ export default function Home() {
     window.dispatchEvent(new Event("bia-start-music"));
   }
 
-  // TEMPORARY MINIMAL INTRO
   if (showSecretIntro) {
     return (
       <main
@@ -175,16 +175,6 @@ export default function Home() {
         `}</style>
 
         <div style={{ maxWidth: "320px" }}>
-          <p
-            style={{
-              fontSize: "10px",
-              letterSpacing: "0.28em",
-              color: "#83766d",
-              marginBottom: "22px",
-            }}
-          >
-          </p>
-
           <h1
             style={{
               fontFamily: "Georgia, serif",
@@ -201,7 +191,7 @@ export default function Home() {
             style={{
               fontSize: "12px",
               lineHeight: "1.8",
-              color: "#83766d",
+              color: "#685c54",
               margin: 0,
             }}
           >
@@ -237,12 +227,8 @@ export default function Home() {
 
   return (
     <main ref={pageRef}>
-      {/* HERO */}
       <section className="hero" id="home">
         <nav className="navbar">
-          <a href="#home" className="brand">
-            BIA <span>22</span>
-          </a>
           <span className="nav-note">A LITTLE SOMETHING FOR YOU</span>
         </nav>
 
@@ -278,9 +264,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CHAPTER 01 */}
       <section className="welcome section-space" id="welcome">
-        <p className="eyebrow">CHAPTER 01 — THE BEGINNING</p>
+        <p className="eyebrow">THE BEGINNING</p>
 
         <h2>Today is all about you, Bia.</h2>
 
@@ -292,14 +277,13 @@ export default function Home() {
         <span className="welcome-heart">♡</span>
 
         <a href="#memories" className="text-link">
-          LET&apos;S TAKE A LOOK ↓
+          SEE THE MEMORIES
         </a>
       </section>
 
-      {/* CHAPTER 02 */}
       <section className="memory-section section-space" id="memories">
         <div className="section-heading">
-          <p className="eyebrow">CHAPTER 02 — THE MEMORY ARCHIVE</p>
+          <p className="eyebrow">THE MEMORY ARCHIVE</p>
 
           <h2>
             Little pieces of <em>you.</em>
@@ -317,21 +301,52 @@ export default function Home() {
               className={`memory-card memory-card-${index + 1}`}
               key={memory.number}
             >
-             <div className="photo-placeholder">
-  <img
-    src={memory.image}
-    alt={memory.caption}
-    loading="lazy"
-    style={{
-      width: "100%",
-      height: "100%",
-      objectFit: "cover",
-      display: "block",
-    }}
-  />
+              <div
+                className={`photo-placeholder ${
+                  loadedMemoryImages.includes(memory.number)
+                    ? "is-loaded"
+                    : ""
+                }`}
+              >
+                {!failedMemoryImages.includes(memory.number) ? (
+                  <>
+                    {!loadedMemoryImages.includes(memory.number) && (
+                      <span className="photo-status">Loading photo</span>
+                    )}
+                    <Image
+                      src={memory.image}
+                      alt={memory.caption}
+                      width={1200}
+                      height={900}
+                      loading="lazy"
+                      onLoad={() =>
+                        setLoadedMemoryImages((previous) =>
+                          previous.includes(memory.number)
+                            ? previous
+                            : [...previous, memory.number]
+                        )
+                      }
+                      onError={() =>
+                        setFailedMemoryImages((previous) =>
+                          previous.includes(memory.number)
+                            ? previous
+                            : [...previous, memory.number]
+                        )
+                      }
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        display: "block",
+                      }}
+                    />
+                  </>
+                ) : (
+                  <span className="photo-status">Photo unavailable</span>
+                )}
 
-  <small>{memory.number}</small>
-</div>
+                <small>{memory.number}</small>
+              </div>
 
               <div className="memory-caption">
                 <p>{memory.caption}</p>
@@ -345,10 +360,9 @@ export default function Home() {
         <RandomMoments />
       </section>
 
-      {/* CHAPTER 03 */}
       <section className="reasons-section section-space" id="reasons">
         <div className="section-heading">
-          <p className="eyebrow">CHAPTER 03 — A LITTLE CONFESSION</p>
+          <p className="eyebrow">A LITTLE CONFESSION</p>
 
           <h2>
             22 things I love <em>about you.</em>
@@ -402,10 +416,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CHAPTER 04 */}
       <section className="letter-section section-space" id="letter">
         <div className="section-heading">
-          <p className="eyebrow">CHAPTER 04 — WORDS FROM THE HEART</p>
+          <p className="eyebrow">WORDS FROM THE HEART</p>
 
           <h2>
             A letter <em>for you.</em>
@@ -442,7 +455,7 @@ export default function Home() {
               <p>Happy 22nd birthday.</p>
 
               <p>
-                I hope this new chapter brings you more happiness, beautiful
+                I hope the coming year brings you more happiness, beautiful
                 experiences, and countless reasons to smile. I hope you never
                 forget how special you are and how much you deserve all the
                 good things in this world.
@@ -466,15 +479,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CHAPTER 05 */}
       <section className="ending-section" id="ending">
-        <div className="ending-orbit ending-orbit-one" />
-        <div className="ending-orbit ending-orbit-two" />
-
         <div className="ending-content">
-          <p className="eyebrow">CHAPTER 05 — TO MORE CHAPTERS</p>
-
-          <span className="ending-star"></span>
+          <p className="eyebrow">TO WHAT COMES NEXT</p>
 
           <h2>
             Here&apos;s to you,
@@ -485,7 +492,7 @@ export default function Home() {
           </h2>
 
           <p className="ending-description">
-            May this new chapter bring you more reasons to smile, more
+            May the year ahead bring you more reasons to smile, more
             beautiful memories, and everything your heart has been quietly
             wishing for.
           </p>
@@ -515,7 +522,7 @@ export default function Home() {
 
             <p>
               If I could make one wish today, it would be to see you happy,
-              not just today, but in every chapter that comes after this.
+              not just today, but throughout the years ahead.
             </p>
 
             <strong>Always cheering for you. ♡</strong>
@@ -523,12 +530,10 @@ export default function Home() {
         )}
 
         <footer className="ending-footer">
-          <span>BIA 22</span>
-          <a href="#home">BACK TO THE BEGINNING ↑</a>
+          <a href="#home">BACK TO THE BEGINNING</a>
         </footer>
       </section>
 
-      {/* MUSIC PLAYER */}
       <MusicPlayer />
     </main>
   );
